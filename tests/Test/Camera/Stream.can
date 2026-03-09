@@ -1,0 +1,174 @@
+module Test.Camera.Stream exposing (main, tests)
+
+import Basics exposing (..)
+import Camera.Stream as Stream
+    exposing
+        ( TrackKind(..)
+        , TrackState(..)
+        , TrackInfo
+        )
+import Test exposing (..)
+import Expect
+
+
+main : Test
+main =
+    tests
+
+
+tests : Test
+tests =
+    describe "Camera.Stream"
+        [ trackKindToStringTests
+        , trackStateToStringTests
+        , isLiveTests
+        , isVideoTests
+        , isAudioTests
+        , trackSummaryTests
+        ]
+
+
+
+-- HELPERS
+
+
+makeTrack : String -> TrackKind -> String -> Bool -> Bool -> TrackState -> TrackInfo
+makeTrack id kind label enabled muted readyState =
+    { id = id
+    , kind = kind
+    , label = label
+    , enabled = enabled
+    , muted = muted
+    , readyState = readyState
+    }
+
+
+
+-- TRACK KIND TO STRING
+
+
+trackKindToStringTests : Test
+trackKindToStringTests =
+    describe "trackKindToString"
+        [ test "Audio is audio" <|
+            \() ->
+                Stream.trackKindToString Audio
+                    |> Expect.equal "audio"
+        , test "Video is video" <|
+            \() ->
+                Stream.trackKindToString Video
+                    |> Expect.equal "video"
+        ]
+
+
+
+-- TRACK STATE TO STRING
+
+
+trackStateToStringTests : Test
+trackStateToStringTests =
+    describe "trackStateToString"
+        [ test "Live is live" <|
+            \() ->
+                Stream.trackStateToString Live
+                    |> Expect.equal "live"
+        , test "Ended is ended" <|
+            \() ->
+                Stream.trackStateToString Ended
+                    |> Expect.equal "ended"
+        ]
+
+
+
+-- IS LIVE
+
+
+isLiveTests : Test
+isLiveTests =
+    describe "isLive"
+        [ test "returns True for Live track" <|
+            \() ->
+                makeTrack "t1" Video "cam" True False Live
+                    |> Stream.isLive
+                    |> Expect.equal True
+        , test "returns False for Ended track" <|
+            \() ->
+                makeTrack "t2" Video "cam" True False Ended
+                    |> Stream.isLive
+                    |> Expect.equal False
+        , test "Live audio track is live" <|
+            \() ->
+                makeTrack "t3" Audio "mic" True False Live
+                    |> Stream.isLive
+                    |> Expect.equal True
+        ]
+
+
+
+-- IS VIDEO
+
+
+isVideoTests : Test
+isVideoTests =
+    describe "isVideo"
+        [ test "returns True for Video track" <|
+            \() ->
+                makeTrack "t1" Video "cam" True False Live
+                    |> Stream.isVideo
+                    |> Expect.equal True
+        , test "returns False for Audio track" <|
+            \() ->
+                makeTrack "t2" Audio "mic" True False Live
+                    |> Stream.isVideo
+                    |> Expect.equal False
+        ]
+
+
+
+-- IS AUDIO
+
+
+isAudioTests : Test
+isAudioTests =
+    describe "isAudio"
+        [ test "returns True for Audio track" <|
+            \() ->
+                makeTrack "t1" Audio "mic" True False Live
+                    |> Stream.isAudio
+                    |> Expect.equal True
+        , test "returns False for Video track" <|
+            \() ->
+                makeTrack "t2" Video "cam" True False Live
+                    |> Stream.isAudio
+                    |> Expect.equal False
+        ]
+
+
+
+-- TRACK SUMMARY
+
+
+trackSummaryTests : Test
+trackSummaryTests =
+    describe "trackSummary"
+        [ test "live enabled video track" <|
+            \() ->
+                makeTrack "id1" Video "FaceTime HD" True False Live
+                    |> Stream.trackSummary
+                    |> Expect.equal "video track 'FaceTime HD' (live, enabled)"
+        , test "ended disabled audio track" <|
+            \() ->
+                makeTrack "id2" Audio "Built-in Mic" False True Ended
+                    |> Stream.trackSummary
+                    |> Expect.equal "audio track 'Built-in Mic' (ended, disabled)"
+        , test "track with empty label" <|
+            \() ->
+                makeTrack "id3" Video "" True False Live
+                    |> Stream.trackSummary
+                    |> Expect.equal "video track '' (live, enabled)"
+        , test "muted but enabled track" <|
+            \() ->
+                makeTrack "id4" Audio "Mic" True True Live
+                    |> Stream.trackSummary
+                    |> Expect.equal "audio track 'Mic' (live, enabled)"
+        ]

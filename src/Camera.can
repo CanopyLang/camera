@@ -1,0 +1,235 @@
+module Camera exposing
+    ( Error(..)
+    , OverConstrainedInfo
+    , Stream
+    , Request
+    , VideoOption(..)
+    , AudioOption(..)
+    , request
+    , requestVideo
+    , requestAudio
+    , requestVideoAndAudio
+    , isAvailable
+    , errorToString
+    )
+
+
+{-| Type-safe wrapper for the Media Capture and Streams API providing
+camera and microphone access with constraint-based configuration.
+
+This is the primary entry point for requesting camera and microphone
+access. The browser displays a permission dialog on first use.
+
+# Types
+@docs Error, OverConstrainedInfo, Stream, Request, VideoOption, AudioOption
+
+# Requesting Media
+@docs request, requestVideo, requestAudio, requestVideoAndAudio
+
+# Support Detection
+@docs isAvailable
+
+# Errors
+@docs errorToString
+
+-}
+
+
+import Basics exposing (..)
+import Camera.Constraints exposing (VideoConstraints, AudioConstraints)
+import Task exposing (Task)
+
+foreign import javascript "external/camera.js" as CameraFFI
+
+
+{-| Errors that can occur when accessing media devices.
+
+  - `PermissionDenied`: The user denied camera/microphone permission.
+  - `NotFound`: No device matching the constraints was found.
+  - `NotReadable`: The device exists but a hardware error prevented access
+    (e.g., camera in use by another application).
+  - `OverConstrained`: The specified constraints cannot be satisfied by any
+    available device.
+  - `AbortedError`: The operation was aborted.
+  - `SecurityError`: The page is not in a secure context (HTTPS required).
+  - `TypeError`: Neither audio nor video was requested.
+  - `ApiUnavailable`: The Media Devices API is not available in this browser.
+-}
+type Error
+    = PermissionDenied
+    | NotFound
+    | NotReadable
+    | OverConstrained OverConstrainedInfo
+    | AbortedError
+    | SecurityError
+    | TypeError
+    | ApiUnavailable
+
+
+{-| Details about which constraint caused an OverConstrained error.
+-}
+type alias OverConstrainedInfo =
+    { constraintName : String
+    , message : String
+    }
+
+
+{-| Opaque handle to an active media stream.
+
+A stream contains one or more tracks (audio and/or video). The stream
+remains active until all its tracks are stopped. Stream handles
+reference JavaScript-side MediaStream objects by numeric ID.
+-}
+type Stream
+    = Stream Int
+
+
+{-| Configuration for requesting media access.
+-}
+type alias Request =
+    { video : VideoOption
+    , audio : AudioOption
+    }
+
+
+{-| Whether and how to request video.
+
+  - `NoVideo`: Do not request video.
+  - `DefaultVideo`: Request video with browser-default settings.
+  - `VideoWith`: Request video with specific constraints.
+-}
+type VideoOption
+    = NoVideo
+    | DefaultVideo
+    | VideoWith VideoConstraints
+
+
+{-| Whether and how to request audio.
+
+  - `NoAudio`: Do not request audio.
+  - `DefaultAudio`: Request audio with browser-default settings.
+  - `AudioWith`: Request audio with specific constraints.
+-}
+type AudioOption
+    = NoAudio
+    | DefaultAudio
+    | AudioWith AudioConstraints
+
+
+{-| Request access to camera and/or microphone with the specified constraints.
+
+This is the primary entry point. The browser displays a permission dialog
+on first use. Returns a Stream handle on success.
+
+    type Msg
+        = CameraResult (Result Camera.Error Camera.Stream)
+
+    requestCamera : Cmd Msg
+    requestCamera =
+        Camera.request
+            { video = Camera.DefaultVideo
+            , audio = Camera.NoAudio
+            }
+            |> Task.attempt CameraResult
+-}
+request : Request -> Task Error Stream
+request req =
+    CameraFFI.getUserMedia
+        (videoOptionToTag req.video)
+        (audioOptionToTag req.audio)
+
+
+{-| Convenience: request only video with default settings. -}
+requestVideo : Task Error Stream
+requestVideo =
+    request { video = DefaultVideo, audio = NoAudio }
+
+
+{-| Convenience: request only audio with default settings. -}
+requestAudio : Task Error Stream
+requestAudio =
+    request { video = NoVideo, audio = DefaultAudio }
+
+
+{-| Convenience: request both video and audio with default settings. -}
+requestVideoAndAudio : Task Error Stream
+requestVideoAndAudio =
+    request { video = DefaultVideo, audio = DefaultAudio }
+
+
+{-| Check whether the Media Devices API is available in this browser. -}
+isAvailable : Task Never Bool
+isAvailable =
+    CameraFFI.isAvailable
+
+
+{-| Convert an error to a human-readable string.
+
+    errorToString PermissionDenied == "Permission denied"
+    errorToString NotFound == "No matching device found"
+    errorToString NotReadable == "Device not readable"
+    errorToString (OverConstrained { constraintName = "width", message = "too large" })
+        == "Over-constrained (width): too large"
+    errorToString AbortedError == "Operation aborted"
+    errorToString SecurityError == "Security error: HTTPS required"
+    errorToString TypeError == "Type error: no media requested"
+    errorToString ApiUnavailable == "Media Devices API not available"
+-}
+errorToString : Error -> String
+errorToString error =
+    case error of
+        PermissionDenied ->
+            "Permission denied"
+
+        NotFound ->
+            "No matching device found"
+
+        NotReadable ->
+            "Device not readable"
+
+        OverConstrained info ->
+            "Over-constrained (" ++ info.constraintName ++ "): " ++ info.message
+
+        AbortedError ->
+            "Operation aborted"
+
+        SecurityError ->
+            "Security error: HTTPS required"
+
+        TypeError ->
+            "Type error: no media requested"
+
+        ApiUnavailable ->
+            "Media Devices API not available"
+
+
+{-| Convert a VideoOption to a tag string for the FFI layer.
+Returns "none", "default", or a serialized constraints string.
+-}
+videoOptionToTag : VideoOption -> String
+videoOptionToTag option =
+    case option of
+        NoVideo ->
+            "none"
+
+        DefaultVideo ->
+            "default"
+
+        VideoWith _ ->
+            "constraints"
+
+
+{-| Convert an AudioOption to a tag string for the FFI layer.
+Returns "none", "default", or a serialized constraints string.
+-}
+audioOptionToTag : AudioOption -> String
+audioOptionToTag option =
+    case option of
+        NoAudio ->
+            "none"
+
+        DefaultAudio ->
+            "default"
+
+        AudioWith _ ->
+            "constraints"

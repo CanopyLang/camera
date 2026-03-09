@@ -1,0 +1,171 @@
+module Test.Camera.Capture exposing (main, tests)
+
+import Basics exposing (..)
+import Maybe exposing (..)
+import Camera.Capture as Capture
+    exposing
+        ( DisplaySurface(..)
+        )
+import Camera.Constraints
+    exposing
+        ( DimensionConstraint(..)
+        , FloatConstraint(..)
+        )
+import Test exposing (..)
+import Expect
+
+
+main : Test
+main =
+    tests
+
+
+tests : Test
+tests =
+    describe "Camera.Capture"
+        [ displaySurfaceToStringTests
+        , defaultDisplayTests
+        , defaultDisplayVideoTests
+        , displayBuilderTests
+        ]
+
+
+
+-- DISPLAY SURFACE TO STRING
+
+
+displaySurfaceToStringTests : Test
+displaySurfaceToStringTests =
+    describe "displaySurfaceToString"
+        [ test "Monitor is monitor" <|
+            \() ->
+                Capture.displaySurfaceToString Monitor
+                    |> Expect.equal "monitor"
+        , test "Window is window" <|
+            \() ->
+                Capture.displaySurfaceToString Window
+                    |> Expect.equal "window"
+        , test "Browser is browser" <|
+            \() ->
+                Capture.displaySurfaceToString Browser
+                    |> Expect.equal "browser"
+        ]
+
+
+
+-- DEFAULT DISPLAY
+
+
+defaultDisplayTests : Test
+defaultDisplayTests =
+    describe "defaultDisplay"
+        [ test "audio is False" <|
+            \() ->
+                Capture.defaultDisplay.audio
+                    |> Expect.equal False
+        , test "video.displaySurface is Nothing" <|
+            \() ->
+                Capture.defaultDisplay.video.displaySurface
+                    |> Expect.equal Nothing
+        , test "video.width is Nothing" <|
+            \() ->
+                Capture.defaultDisplay.video.width
+                    |> Expect.equal Nothing
+        , test "video.height is Nothing" <|
+            \() ->
+                Capture.defaultDisplay.video.height
+                    |> Expect.equal Nothing
+        , test "video.frameRate is Nothing" <|
+            \() ->
+                Capture.defaultDisplay.video.frameRate
+                    |> Expect.equal Nothing
+        ]
+
+
+
+-- DEFAULT DISPLAY VIDEO
+
+
+defaultDisplayVideoTests : Test
+defaultDisplayVideoTests =
+    describe "defaultDisplayVideo"
+        [ test "displaySurface is Nothing" <|
+            \() ->
+                Capture.defaultDisplayVideo.displaySurface
+                    |> Expect.equal Nothing
+        , test "width is Nothing" <|
+            \() ->
+                Capture.defaultDisplayVideo.width
+                    |> Expect.equal Nothing
+        , test "height is Nothing" <|
+            \() ->
+                Capture.defaultDisplayVideo.height
+                    |> Expect.equal Nothing
+        , test "frameRate is Nothing" <|
+            \() ->
+                Capture.defaultDisplayVideo.frameRate
+                    |> Expect.equal Nothing
+        ]
+
+
+
+-- DISPLAY BUILDERS
+
+
+displayBuilderTests : Test
+displayBuilderTests =
+    describe "display builders"
+        [ test "withDisplaySurface sets surface" <|
+            \() ->
+                (Capture.defaultDisplay |> Capture.withDisplaySurface Monitor).video.displaySurface
+                    |> Expect.equal (Just Monitor)
+        , test "withDisplaySurface to Window" <|
+            \() ->
+                (Capture.defaultDisplay |> Capture.withDisplaySurface Window).video.displaySurface
+                    |> Expect.equal (Just Window)
+        , test "withDisplaySurface to Browser" <|
+            \() ->
+                (Capture.defaultDisplay |> Capture.withDisplaySurface Browser).video.displaySurface
+                    |> Expect.equal (Just Browser)
+        , test "withDisplayWidth sets width" <|
+            \() ->
+                (Capture.defaultDisplay |> Capture.withDisplayWidth (Ideally 1920)).video.width
+                    |> Expect.equal (Just (Ideally 1920))
+        , test "withDisplayHeight sets height" <|
+            \() ->
+                (Capture.defaultDisplay |> Capture.withDisplayHeight (AtMost 1080)).video.height
+                    |> Expect.equal (Just (AtMost 1080))
+        , test "withDisplayFrameRate sets frameRate" <|
+            \() ->
+                (Capture.defaultDisplay |> Capture.withDisplayFrameRate (IdeallyF 30.0)).video.frameRate
+                    |> Expect.equal (Just (IdeallyF 30.0))
+        , test "withDisplayAudio enables audio" <|
+            \() ->
+                (Capture.defaultDisplay |> Capture.withDisplayAudio True).audio
+                    |> Expect.equal True
+        , test "withDisplayAudio disables audio" <|
+            \() ->
+                (Capture.defaultDisplay |> Capture.withDisplayAudio False).audio
+                    |> Expect.equal False
+        , test "chaining display builders" <|
+            \() ->
+                let
+                    dc =
+                        Capture.defaultDisplay
+                            |> Capture.withDisplaySurface Monitor
+                            |> Capture.withDisplayWidth (Exactly 1920)
+                            |> Capture.withDisplayAudio True
+                in
+                ( dc.video.displaySurface, dc.video.width, dc.audio )
+                    |> Expect.equal ( Just Monitor, Just (Exactly 1920), True )
+        , test "surface overwrite" <|
+            \() ->
+                let
+                    dc =
+                        Capture.defaultDisplay
+                            |> Capture.withDisplaySurface Monitor
+                            |> Capture.withDisplaySurface Browser
+                in
+                dc.video.displaySurface
+                    |> Expect.equal (Just Browser)
+        ]

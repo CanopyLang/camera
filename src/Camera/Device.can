@@ -1,0 +1,183 @@
+module Camera.Device exposing
+    ( DeviceInfo
+    , DeviceKind(..)
+    , enumerate
+    , cameras
+    , microphones
+    , outputs
+    , deviceKindToString
+    , isCamera
+    , isMicrophone
+    , isOutput
+    , deviceSummary
+    )
+
+
+{-| Enumerate available media input and output devices (cameras,
+microphones, speakers).
+
+Device labels are empty until the user grants media permission
+at least once. After permission, labels become available for the
+lifetime of the page.
+
+# Types
+@docs DeviceInfo, DeviceKind
+
+# Enumeration
+@docs enumerate, cameras, microphones, outputs
+
+# Helpers
+@docs deviceKindToString, isCamera, isMicrophone, isOutput, deviceSummary
+
+-}
+
+
+import Basics exposing (..)
+import Task exposing (Task)
+
+foreign import javascript "external/camera.js" as CameraFFI
+
+
+{-| Information about a media input or output device. -}
+type alias DeviceInfo =
+    { deviceId : String
+    , kind : DeviceKind
+    , label : String
+    , groupId : String
+    }
+
+
+{-| The type of media device.
+
+  - `VideoInput`: A camera.
+  - `AudioInput`: A microphone.
+  - `AudioOutput`: A speaker or headphones.
+-}
+type DeviceKind
+    = VideoInput
+    | AudioInput
+    | AudioOutput
+
+
+{-| Enumerate all available media devices.
+
+Labels are empty until the user has granted media permission at least
+once. After permission is granted, labels become available and persist.
+
+    Camera.Device.enumerate
+        |> Task.perform GotDevices
+-}
+enumerate : Task Never (List DeviceInfo)
+enumerate =
+    CameraFFI.enumerateDevices
+
+
+{-| Get only cameras (VideoInput devices). -}
+cameras : Task Never (List DeviceInfo)
+cameras =
+    Task.map (List.filter isCamera) enumerate
+
+
+{-| Get only microphones (AudioInput devices). -}
+microphones : Task Never (List DeviceInfo)
+microphones =
+    Task.map (List.filter isMicrophone) enumerate
+
+
+{-| Get only speakers/outputs (AudioOutput devices). -}
+outputs : Task Never (List DeviceInfo)
+outputs =
+    Task.map (List.filter isOutput) enumerate
+
+
+{-| Convert a DeviceKind to a human-readable string.
+
+    deviceKindToString VideoInput == "videoinput"
+    deviceKindToString AudioInput == "audioinput"
+    deviceKindToString AudioOutput == "audiooutput"
+-}
+deviceKindToString : DeviceKind -> String
+deviceKindToString kind =
+    case kind of
+        VideoInput ->
+            "videoinput"
+
+        AudioInput ->
+            "audioinput"
+
+        AudioOutput ->
+            "audiooutput"
+
+
+{-| Check if a device is a camera.
+
+    isCamera { kind = VideoInput, .. } == True
+-}
+isCamera : DeviceInfo -> Bool
+isCamera device =
+    case device.kind of
+        VideoInput ->
+            True
+
+        AudioInput ->
+            False
+
+        AudioOutput ->
+            False
+
+
+{-| Check if a device is a microphone.
+
+    isMicrophone { kind = AudioInput, .. } == True
+-}
+isMicrophone : DeviceInfo -> Bool
+isMicrophone device =
+    case device.kind of
+        AudioInput ->
+            True
+
+        VideoInput ->
+            False
+
+        AudioOutput ->
+            False
+
+
+{-| Check if a device is a speaker or headphones.
+
+    isOutput { kind = AudioOutput, .. } == True
+-}
+isOutput : DeviceInfo -> Bool
+isOutput device =
+    case device.kind of
+        AudioOutput ->
+            True
+
+        VideoInput ->
+            False
+
+        AudioInput ->
+            False
+
+
+{-| Get a summary string for a device, useful for debugging.
+
+    deviceSummary device == "videoinput: FaceTime HD Camera (id: abc123)"
+-}
+deviceSummary : DeviceInfo -> String
+deviceSummary device =
+    deviceKindToString device.kind
+        ++ ": "
+        ++ deviceLabel device.label
+        ++ " (id: "
+        ++ device.deviceId
+        ++ ")"
+
+
+{-| Show a device label, falling back to a placeholder when empty. -}
+deviceLabel : String -> String
+deviceLabel label =
+    if String.isEmpty label then
+        "(no label)"
+    else
+        label

@@ -1,0 +1,171 @@
+module Test.Camera exposing (main, tests)
+
+import Basics exposing (..)
+import Maybe exposing (..)
+import Result exposing (..)
+import Camera
+    exposing
+        ( Error(..)
+        , VideoOption(..)
+        , AudioOption(..)
+        )
+import Test exposing (..)
+import Expect
+
+
+main : Test
+main =
+    tests
+
+
+tests : Test
+tests =
+    describe "Camera"
+        [ errorToStringTests
+        , videoOptionTests
+        , audioOptionTests
+        ]
+
+
+
+-- ERROR TO STRING
+
+
+errorToStringTests : Test
+errorToStringTests =
+    describe "errorToString"
+        [ test "converts PermissionDenied" <|
+            \() ->
+                Camera.errorToString PermissionDenied
+                    |> Expect.equal "Permission denied"
+        , test "converts NotFound" <|
+            \() ->
+                Camera.errorToString NotFound
+                    |> Expect.equal "No matching device found"
+        , test "converts NotReadable" <|
+            \() ->
+                Camera.errorToString NotReadable
+                    |> Expect.equal "Device not readable"
+        , test "converts OverConstrained with info" <|
+            \() ->
+                Camera.errorToString
+                    (OverConstrained
+                        { constraintName = "width"
+                        , message = "too large"
+                        }
+                    )
+                    |> Expect.equal "Over-constrained (width): too large"
+        , test "converts OverConstrained with empty fields" <|
+            \() ->
+                Camera.errorToString
+                    (OverConstrained
+                        { constraintName = ""
+                        , message = ""
+                        }
+                    )
+                    |> Expect.equal "Over-constrained (): "
+        , test "converts AbortedError" <|
+            \() ->
+                Camera.errorToString AbortedError
+                    |> Expect.equal "Operation aborted"
+        , test "converts SecurityError" <|
+            \() ->
+                Camera.errorToString SecurityError
+                    |> Expect.equal "Security error: HTTPS required"
+        , test "converts TypeError" <|
+            \() ->
+                Camera.errorToString TypeError
+                    |> Expect.equal "Type error: no media requested"
+        , test "converts ApiUnavailable" <|
+            \() ->
+                Camera.errorToString ApiUnavailable
+                    |> Expect.equal "Media Devices API not available"
+        ]
+
+
+
+-- VIDEO OPTION
+
+
+videoOptionTests : Test
+videoOptionTests =
+    describe "VideoOption constructors"
+        [ test "NoVideo constructs without error" <|
+            \() ->
+                identifyVideoOption NoVideo
+                    |> Expect.equal "none"
+        , test "DefaultVideo constructs without error" <|
+            \() ->
+                identifyVideoOption DefaultVideo
+                    |> Expect.equal "default"
+        , test "VideoWith constructs with constraints" <|
+            \() ->
+                identifyVideoOption
+                    (VideoWith
+                        { width = Nothing
+                        , height = Nothing
+                        , aspectRatio = Nothing
+                        , frameRate = Nothing
+                        , facingMode = Nothing
+                        , deviceId = Nothing
+                        }
+                    )
+                    |> Expect.equal "constraints"
+        ]
+
+
+identifyVideoOption : VideoOption -> String
+identifyVideoOption option =
+    case option of
+        NoVideo ->
+            "none"
+
+        DefaultVideo ->
+            "default"
+
+        VideoWith _ ->
+            "constraints"
+
+
+
+-- AUDIO OPTION
+
+
+audioOptionTests : Test
+audioOptionTests =
+    describe "AudioOption constructors"
+        [ test "NoAudio constructs without error" <|
+            \() ->
+                identifyAudioOption NoAudio
+                    |> Expect.equal "none"
+        , test "DefaultAudio constructs without error" <|
+            \() ->
+                identifyAudioOption DefaultAudio
+                    |> Expect.equal "default"
+        , test "AudioWith constructs with constraints" <|
+            \() ->
+                identifyAudioOption
+                    (AudioWith
+                        { echoCancellation = Nothing
+                        , noiseSuppression = Nothing
+                        , autoGainControl = Nothing
+                        , sampleRate = Nothing
+                        , channelCount = Nothing
+                        , deviceId = Nothing
+                        }
+                    )
+                    |> Expect.equal "constraints"
+        ]
+
+
+identifyAudioOption : AudioOption -> String
+identifyAudioOption option =
+    case option of
+        NoAudio ->
+            "none"
+
+        DefaultAudio ->
+            "default"
+
+        AudioWith _ ->
+            "constraints"

@@ -1,0 +1,166 @@
+module Test.Camera.Device exposing (main, tests)
+
+import Basics exposing (..)
+import Camera.Device as Device
+    exposing
+        ( DeviceKind(..)
+        , DeviceInfo
+        )
+import Test exposing (..)
+import Expect
+
+
+main : Test
+main =
+    tests
+
+
+tests : Test
+tests =
+    describe "Camera.Device"
+        [ deviceKindToStringTests
+        , isCameraTests
+        , isMicrophoneTests
+        , isOutputTests
+        , deviceSummaryTests
+        ]
+
+
+
+-- HELPERS
+
+
+makeDevice : String -> DeviceKind -> String -> String -> DeviceInfo
+makeDevice deviceId kind label groupId =
+    { deviceId = deviceId
+    , kind = kind
+    , label = label
+    , groupId = groupId
+    }
+
+
+
+-- DEVICE KIND TO STRING
+
+
+deviceKindToStringTests : Test
+deviceKindToStringTests =
+    describe "deviceKindToString"
+        [ test "VideoInput is videoinput" <|
+            \() ->
+                Device.deviceKindToString VideoInput
+                    |> Expect.equal "videoinput"
+        , test "AudioInput is audioinput" <|
+            \() ->
+                Device.deviceKindToString AudioInput
+                    |> Expect.equal "audioinput"
+        , test "AudioOutput is audiooutput" <|
+            \() ->
+                Device.deviceKindToString AudioOutput
+                    |> Expect.equal "audiooutput"
+        ]
+
+
+
+-- IS CAMERA
+
+
+isCameraTests : Test
+isCameraTests =
+    describe "isCamera"
+        [ test "True for VideoInput" <|
+            \() ->
+                makeDevice "cam1" VideoInput "Webcam" "g1"
+                    |> Device.isCamera
+                    |> Expect.equal True
+        , test "False for AudioInput" <|
+            \() ->
+                makeDevice "mic1" AudioInput "Mic" "g1"
+                    |> Device.isCamera
+                    |> Expect.equal False
+        , test "False for AudioOutput" <|
+            \() ->
+                makeDevice "spk1" AudioOutput "Speaker" "g2"
+                    |> Device.isCamera
+                    |> Expect.equal False
+        ]
+
+
+
+-- IS MICROPHONE
+
+
+isMicrophoneTests : Test
+isMicrophoneTests =
+    describe "isMicrophone"
+        [ test "True for AudioInput" <|
+            \() ->
+                makeDevice "mic1" AudioInput "Mic" "g1"
+                    |> Device.isMicrophone
+                    |> Expect.equal True
+        , test "False for VideoInput" <|
+            \() ->
+                makeDevice "cam1" VideoInput "Webcam" "g1"
+                    |> Device.isMicrophone
+                    |> Expect.equal False
+        , test "False for AudioOutput" <|
+            \() ->
+                makeDevice "spk1" AudioOutput "Speaker" "g2"
+                    |> Device.isMicrophone
+                    |> Expect.equal False
+        ]
+
+
+
+-- IS OUTPUT
+
+
+isOutputTests : Test
+isOutputTests =
+    describe "isOutput"
+        [ test "True for AudioOutput" <|
+            \() ->
+                makeDevice "spk1" AudioOutput "Speaker" "g2"
+                    |> Device.isOutput
+                    |> Expect.equal True
+        , test "False for VideoInput" <|
+            \() ->
+                makeDevice "cam1" VideoInput "Webcam" "g1"
+                    |> Device.isOutput
+                    |> Expect.equal False
+        , test "False for AudioInput" <|
+            \() ->
+                makeDevice "mic1" AudioInput "Mic" "g1"
+                    |> Device.isOutput
+                    |> Expect.equal False
+        ]
+
+
+
+-- DEVICE SUMMARY
+
+
+deviceSummaryTests : Test
+deviceSummaryTests =
+    describe "deviceSummary"
+        [ test "camera with label" <|
+            \() ->
+                makeDevice "abc123" VideoInput "FaceTime HD Camera" "g1"
+                    |> Device.deviceSummary
+                    |> Expect.equal "videoinput: FaceTime HD Camera (id: abc123)"
+        , test "microphone with label" <|
+            \() ->
+                makeDevice "mic-456" AudioInput "Built-in Microphone" "g1"
+                    |> Device.deviceSummary
+                    |> Expect.equal "audioinput: Built-in Microphone (id: mic-456)"
+        , test "device with empty label" <|
+            \() ->
+                makeDevice "xyz" VideoInput "" "g2"
+                    |> Device.deviceSummary
+                    |> Expect.equal "videoinput: (no label) (id: xyz)"
+        , test "output device" <|
+            \() ->
+                makeDevice "spk1" AudioOutput "External Speaker" "g3"
+                    |> Device.deviceSummary
+                    |> Expect.equal "audiooutput: External Speaker (id: spk1)"
+        ]

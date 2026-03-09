@@ -1,0 +1,397 @@
+module Camera.Constraints exposing
+    ( VideoConstraints
+    , AudioConstraints
+    , DimensionConstraint(..)
+    , FloatConstraint(..)
+    , IntConstraint(..)
+    , FacingMode(..)
+    , defaultVideo
+    , defaultAudio
+    , withWidth
+    , withHeight
+    , withAspectRatio
+    , withFrameRate
+    , withFacingMode
+    , withVideoDeviceId
+    , withEchoCancellation
+    , withNoiseSuppression
+    , withAutoGainControl
+    , withSampleRate
+    , withChannelCount
+    , withAudioDeviceId
+    , facingModeToString
+    , dimensionConstraintToString
+    , floatConstraintToString
+    , intConstraintToString
+    )
+
+
+{-| Builder functions for video and audio constraints used when
+requesting camera and microphone access.
+
+Constraints specify desired properties like resolution, frame rate,
+and facing mode. The browser attempts to satisfy these constraints
+when selecting and configuring a media device.
+
+# Video Constraints
+@docs VideoConstraints, defaultVideo
+@docs withWidth, withHeight, withAspectRatio, withFrameRate
+@docs withFacingMode, withVideoDeviceId
+
+# Audio Constraints
+@docs AudioConstraints, defaultAudio
+@docs withEchoCancellation, withNoiseSuppression, withAutoGainControl
+@docs withSampleRate, withChannelCount, withAudioDeviceId
+
+# Constraint Types
+@docs DimensionConstraint, FloatConstraint, IntConstraint, FacingMode
+
+# String Conversion
+@docs facingModeToString, dimensionConstraintToString
+@docs floatConstraintToString, intConstraintToString
+
+-}
+
+
+import Basics exposing (..)
+import Maybe exposing (Maybe(..))
+
+
+{-| Constraints for the video track.
+
+All fields default to Nothing, meaning the browser chooses.
+Use the `with*` builder functions to set specific constraints.
+-}
+type alias VideoConstraints =
+    { width : Maybe DimensionConstraint
+    , height : Maybe DimensionConstraint
+    , aspectRatio : Maybe FloatConstraint
+    , frameRate : Maybe FloatConstraint
+    , facingMode : Maybe FacingMode
+    , deviceId : Maybe String
+    }
+
+
+{-| Constraints for the audio track.
+
+All fields default to Nothing, meaning the browser chooses.
+Use the `with*` builder functions to set specific constraints.
+-}
+type alias AudioConstraints =
+    { echoCancellation : Maybe Bool
+    , noiseSuppression : Maybe Bool
+    , autoGainControl : Maybe Bool
+    , sampleRate : Maybe IntConstraint
+    , channelCount : Maybe IntConstraint
+    , deviceId : Maybe String
+    }
+
+
+{-| A constraint on a dimension value (width, height).
+
+  - `Exactly`: The value must be exactly this. Fails if not possible.
+  - `Ideally`: The value should be this, but the browser may choose the closest match.
+  - `Between`: The value must be between min and max (inclusive).
+  - `AtLeast`: The value must be at least this.
+  - `AtMost`: The value must be at most this.
+-}
+type DimensionConstraint
+    = Exactly Int
+    | Ideally Int
+    | Between Int Int
+    | AtLeast Int
+    | AtMost Int
+
+
+{-| A constraint on a floating-point value (frame rate, aspect ratio).
+
+  - `ExactlyF`: The value must be exactly this.
+  - `IdeallyF`: The value should be this, but the browser may adjust.
+  - `BetweenF`: The value must be between min and max (inclusive).
+  - `AtLeastF`: The value must be at least this.
+  - `AtMostF`: The value must be at most this.
+-}
+type FloatConstraint
+    = ExactlyF Float
+    | IdeallyF Float
+    | BetweenF Float Float
+    | AtLeastF Float
+    | AtMostF Float
+
+
+{-| A constraint on an integer value (sample rate, channel count).
+
+  - `ExactlyI`: The value must be exactly this.
+  - `IdeallyI`: The value should be this, but the browser may adjust.
+  - `BetweenI`: The value must be between min and max (inclusive).
+  - `AtLeastI`: The value must be at least this.
+  - `AtMostI`: The value must be at most this.
+-}
+type IntConstraint
+    = ExactlyI Int
+    | IdeallyI Int
+    | BetweenI Int Int
+    | AtLeastI Int
+    | AtMostI Int
+
+
+{-| Camera facing direction for mobile devices.
+
+  - `User`: Front-facing camera (selfie camera).
+  - `Environment`: Rear-facing camera.
+-}
+type FacingMode
+    = User
+    | Environment
+
+
+{-| Default video constraints. All fields are Nothing (browser chooses).
+
+    defaultVideo ==
+        { width = Nothing
+        , height = Nothing
+        , aspectRatio = Nothing
+        , frameRate = Nothing
+        , facingMode = Nothing
+        , deviceId = Nothing
+        }
+-}
+defaultVideo : VideoConstraints
+defaultVideo =
+    { width = Nothing
+    , height = Nothing
+    , aspectRatio = Nothing
+    , frameRate = Nothing
+    , facingMode = Nothing
+    , deviceId = Nothing
+    }
+
+
+{-| Default audio constraints. All fields are Nothing (browser chooses).
+
+    defaultAudio ==
+        { echoCancellation = Nothing
+        , noiseSuppression = Nothing
+        , autoGainControl = Nothing
+        , sampleRate = Nothing
+        , channelCount = Nothing
+        , deviceId = Nothing
+        }
+-}
+defaultAudio : AudioConstraints
+defaultAudio =
+    { echoCancellation = Nothing
+    , noiseSuppression = Nothing
+    , autoGainControl = Nothing
+    , sampleRate = Nothing
+    , channelCount = Nothing
+    , deviceId = Nothing
+    }
+
+
+{-| Set the desired video width.
+
+    defaultVideo |> withWidth (Ideally 1280)
+-}
+withWidth : DimensionConstraint -> VideoConstraints -> VideoConstraints
+withWidth constraint vc =
+    { vc | width = Just constraint }
+
+
+{-| Set the desired video height.
+
+    defaultVideo |> withHeight (Ideally 720)
+-}
+withHeight : DimensionConstraint -> VideoConstraints -> VideoConstraints
+withHeight constraint vc =
+    { vc | height = Just constraint }
+
+
+{-| Set the desired aspect ratio.
+
+    defaultVideo |> withAspectRatio (IdeallyF 1.7778)
+-}
+withAspectRatio : FloatConstraint -> VideoConstraints -> VideoConstraints
+withAspectRatio constraint vc =
+    { vc | aspectRatio = Just constraint }
+
+
+{-| Set the desired frame rate.
+
+    defaultVideo |> withFrameRate (IdeallyF 30.0)
+-}
+withFrameRate : FloatConstraint -> VideoConstraints -> VideoConstraints
+withFrameRate constraint vc =
+    { vc | frameRate = Just constraint }
+
+
+{-| Set the camera facing mode for mobile devices.
+
+    defaultVideo |> withFacingMode User
+-}
+withFacingMode : FacingMode -> VideoConstraints -> VideoConstraints
+withFacingMode mode vc =
+    { vc | facingMode = Just mode }
+
+
+{-| Select a specific video device by ID.
+
+Device IDs come from `Camera.Device.enumerate`.
+
+    defaultVideo |> withVideoDeviceId "abc123"
+-}
+withVideoDeviceId : String -> VideoConstraints -> VideoConstraints
+withVideoDeviceId devId vc =
+    { vc | deviceId = Just devId }
+
+
+{-| Enable or disable echo cancellation.
+
+    defaultAudio |> withEchoCancellation True
+-}
+withEchoCancellation : Bool -> AudioConstraints -> AudioConstraints
+withEchoCancellation enabled ac =
+    { ac | echoCancellation = Just enabled }
+
+
+{-| Enable or disable noise suppression.
+
+    defaultAudio |> withNoiseSuppression True
+-}
+withNoiseSuppression : Bool -> AudioConstraints -> AudioConstraints
+withNoiseSuppression enabled ac =
+    { ac | noiseSuppression = Just enabled }
+
+
+{-| Enable or disable automatic gain control.
+
+    defaultAudio |> withAutoGainControl True
+-}
+withAutoGainControl : Bool -> AudioConstraints -> AudioConstraints
+withAutoGainControl enabled ac =
+    { ac | autoGainControl = Just enabled }
+
+
+{-| Set the desired audio sample rate in Hz.
+
+    defaultAudio |> withSampleRate (IdeallyI 44100)
+-}
+withSampleRate : IntConstraint -> AudioConstraints -> AudioConstraints
+withSampleRate constraint ac =
+    { ac | sampleRate = Just constraint }
+
+
+{-| Set the desired number of audio channels.
+
+    defaultAudio |> withChannelCount (ExactlyI 2)
+-}
+withChannelCount : IntConstraint -> AudioConstraints -> AudioConstraints
+withChannelCount constraint ac =
+    { ac | channelCount = Just constraint }
+
+
+{-| Select a specific audio device by ID.
+
+Device IDs come from `Camera.Device.enumerate`.
+
+    defaultAudio |> withAudioDeviceId "mic-456"
+-}
+withAudioDeviceId : String -> AudioConstraints -> AudioConstraints
+withAudioDeviceId devId ac =
+    { ac | deviceId = Just devId }
+
+
+{-| Convert a FacingMode to its string representation.
+
+    facingModeToString User == "user"
+    facingModeToString Environment == "environment"
+-}
+facingModeToString : FacingMode -> String
+facingModeToString mode =
+    case mode of
+        User ->
+            "user"
+
+        Environment ->
+            "environment"
+
+
+{-| Convert a DimensionConstraint to a human-readable string.
+
+    dimensionConstraintToString (Exactly 1920) == "exactly 1920"
+    dimensionConstraintToString (Ideally 1280) == "ideally 1280"
+    dimensionConstraintToString (Between 640 1920) == "between 640 and 1920"
+    dimensionConstraintToString (AtLeast 480) == "at least 480"
+    dimensionConstraintToString (AtMost 1080) == "at most 1080"
+-}
+dimensionConstraintToString : DimensionConstraint -> String
+dimensionConstraintToString constraint =
+    case constraint of
+        Exactly n ->
+            "exactly " ++ String.fromInt n
+
+        Ideally n ->
+            "ideally " ++ String.fromInt n
+
+        Between lo hi ->
+            "between " ++ String.fromInt lo ++ " and " ++ String.fromInt hi
+
+        AtLeast n ->
+            "at least " ++ String.fromInt n
+
+        AtMost n ->
+            "at most " ++ String.fromInt n
+
+
+{-| Convert a FloatConstraint to a human-readable string.
+
+    floatConstraintToString (ExactlyF 30.0) == "exactly 30"
+    floatConstraintToString (IdeallyF 29.97) == "ideally 29.97"
+    floatConstraintToString (BetweenF 15.0 60.0) == "between 15 and 60"
+    floatConstraintToString (AtLeastF 24.0) == "at least 24"
+    floatConstraintToString (AtMostF 60.0) == "at most 60"
+-}
+floatConstraintToString : FloatConstraint -> String
+floatConstraintToString constraint =
+    case constraint of
+        ExactlyF n ->
+            "exactly " ++ String.fromFloat n
+
+        IdeallyF n ->
+            "ideally " ++ String.fromFloat n
+
+        BetweenF lo hi ->
+            "between " ++ String.fromFloat lo ++ " and " ++ String.fromFloat hi
+
+        AtLeastF n ->
+            "at least " ++ String.fromFloat n
+
+        AtMostF n ->
+            "at most " ++ String.fromFloat n
+
+
+{-| Convert an IntConstraint to a human-readable string.
+
+    intConstraintToString (ExactlyI 44100) == "exactly 44100"
+    intConstraintToString (IdeallyI 48000) == "ideally 48000"
+    intConstraintToString (BetweenI 8000 96000) == "between 8000 and 96000"
+    intConstraintToString (AtLeastI 16000) == "at least 16000"
+    intConstraintToString (AtMostI 48000) == "at most 48000"
+-}
+intConstraintToString : IntConstraint -> String
+intConstraintToString constraint =
+    case constraint of
+        ExactlyI n ->
+            "exactly " ++ String.fromInt n
+
+        IdeallyI n ->
+            "ideally " ++ String.fromInt n
+
+        BetweenI lo hi ->
+            "between " ++ String.fromInt lo ++ " and " ++ String.fromInt hi
+
+        AtLeastI n ->
+            "at least " ++ String.fromInt n
+
+        AtMostI n ->
+            "at most " ++ String.fromInt n

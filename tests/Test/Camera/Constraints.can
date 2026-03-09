@@ -1,0 +1,359 @@
+module Test.Camera.Constraints exposing (main, tests)
+
+import Basics exposing (..)
+import Maybe exposing (..)
+import Camera.Constraints as C
+    exposing
+        ( DimensionConstraint(..)
+        , FloatConstraint(..)
+        , IntConstraint(..)
+        , FacingMode(..)
+        )
+import Test exposing (..)
+import Expect
+
+
+main : Test
+main =
+    tests
+
+
+tests : Test
+tests =
+    describe "Camera.Constraints"
+        [ defaultVideoTests
+        , defaultAudioTests
+        , videoBuilderTests
+        , audioBuilderTests
+        , facingModeToStringTests
+        , dimensionConstraintToStringTests
+        , floatConstraintToStringTests
+        , intConstraintToStringTests
+        , chainingTests
+        ]
+
+
+
+-- DEFAULT VIDEO
+
+
+defaultVideoTests : Test
+defaultVideoTests =
+    describe "defaultVideo"
+        [ test "width is Nothing" <|
+            \() ->
+                C.defaultVideo.width
+                    |> Expect.equal Nothing
+        , test "height is Nothing" <|
+            \() ->
+                C.defaultVideo.height
+                    |> Expect.equal Nothing
+        , test "aspectRatio is Nothing" <|
+            \() ->
+                C.defaultVideo.aspectRatio
+                    |> Expect.equal Nothing
+        , test "frameRate is Nothing" <|
+            \() ->
+                C.defaultVideo.frameRate
+                    |> Expect.equal Nothing
+        , test "facingMode is Nothing" <|
+            \() ->
+                C.defaultVideo.facingMode
+                    |> Expect.equal Nothing
+        , test "deviceId is Nothing" <|
+            \() ->
+                C.defaultVideo.deviceId
+                    |> Expect.equal Nothing
+        ]
+
+
+
+-- DEFAULT AUDIO
+
+
+defaultAudioTests : Test
+defaultAudioTests =
+    describe "defaultAudio"
+        [ test "echoCancellation is Nothing" <|
+            \() ->
+                C.defaultAudio.echoCancellation
+                    |> Expect.equal Nothing
+        , test "noiseSuppression is Nothing" <|
+            \() ->
+                C.defaultAudio.noiseSuppression
+                    |> Expect.equal Nothing
+        , test "autoGainControl is Nothing" <|
+            \() ->
+                C.defaultAudio.autoGainControl
+                    |> Expect.equal Nothing
+        , test "sampleRate is Nothing" <|
+            \() ->
+                C.defaultAudio.sampleRate
+                    |> Expect.equal Nothing
+        , test "channelCount is Nothing" <|
+            \() ->
+                C.defaultAudio.channelCount
+                    |> Expect.equal Nothing
+        , test "deviceId is Nothing" <|
+            \() ->
+                C.defaultAudio.deviceId
+                    |> Expect.equal Nothing
+        ]
+
+
+
+-- VIDEO BUILDERS
+
+
+videoBuilderTests : Test
+videoBuilderTests =
+    describe "video builders"
+        [ test "withWidth sets width" <|
+            \() ->
+                (C.defaultVideo |> C.withWidth (Ideally 1280)).width
+                    |> Expect.equal (Just (Ideally 1280))
+        , test "withWidth preserves other fields" <|
+            \() ->
+                (C.defaultVideo |> C.withWidth (Exactly 1920)).height
+                    |> Expect.equal Nothing
+        , test "withHeight sets height" <|
+            \() ->
+                (C.defaultVideo |> C.withHeight (AtLeast 720)).height
+                    |> Expect.equal (Just (AtLeast 720))
+        , test "withAspectRatio sets aspectRatio" <|
+            \() ->
+                (C.defaultVideo |> C.withAspectRatio (IdeallyF 1.7778)).aspectRatio
+                    |> Expect.equal (Just (IdeallyF 1.7778))
+        , test "withFrameRate sets frameRate" <|
+            \() ->
+                (C.defaultVideo |> C.withFrameRate (ExactlyF 30.0)).frameRate
+                    |> Expect.equal (Just (ExactlyF 30.0))
+        , test "withFacingMode sets facingMode to User" <|
+            \() ->
+                (C.defaultVideo |> C.withFacingMode User).facingMode
+                    |> Expect.equal (Just User)
+        , test "withFacingMode sets facingMode to Environment" <|
+            \() ->
+                (C.defaultVideo |> C.withFacingMode Environment).facingMode
+                    |> Expect.equal (Just Environment)
+        , test "withVideoDeviceId sets deviceId" <|
+            \() ->
+                (C.defaultVideo |> C.withVideoDeviceId "cam-1").deviceId
+                    |> Expect.equal (Just "cam-1")
+        , test "withWidth with Between" <|
+            \() ->
+                (C.defaultVideo |> C.withWidth (Between 640 1920)).width
+                    |> Expect.equal (Just (Between 640 1920))
+        , test "withHeight with AtMost" <|
+            \() ->
+                (C.defaultVideo |> C.withHeight (AtMost 1080)).height
+                    |> Expect.equal (Just (AtMost 1080))
+        ]
+
+
+
+-- AUDIO BUILDERS
+
+
+audioBuilderTests : Test
+audioBuilderTests =
+    describe "audio builders"
+        [ test "withEchoCancellation sets to True" <|
+            \() ->
+                (C.defaultAudio |> C.withEchoCancellation True).echoCancellation
+                    |> Expect.equal (Just True)
+        , test "withEchoCancellation sets to False" <|
+            \() ->
+                (C.defaultAudio |> C.withEchoCancellation False).echoCancellation
+                    |> Expect.equal (Just False)
+        , test "withNoiseSuppression sets value" <|
+            \() ->
+                (C.defaultAudio |> C.withNoiseSuppression True).noiseSuppression
+                    |> Expect.equal (Just True)
+        , test "withAutoGainControl sets value" <|
+            \() ->
+                (C.defaultAudio |> C.withAutoGainControl False).autoGainControl
+                    |> Expect.equal (Just False)
+        , test "withSampleRate sets sampleRate" <|
+            \() ->
+                (C.defaultAudio |> C.withSampleRate (IdeallyI 44100)).sampleRate
+                    |> Expect.equal (Just (IdeallyI 44100))
+        , test "withChannelCount sets channelCount" <|
+            \() ->
+                (C.defaultAudio |> C.withChannelCount (ExactlyI 2)).channelCount
+                    |> Expect.equal (Just (ExactlyI 2))
+        , test "withAudioDeviceId sets deviceId" <|
+            \() ->
+                (C.defaultAudio |> C.withAudioDeviceId "mic-1").deviceId
+                    |> Expect.equal (Just "mic-1")
+        , test "withSampleRate with BetweenI" <|
+            \() ->
+                (C.defaultAudio |> C.withSampleRate (BetweenI 8000 96000)).sampleRate
+                    |> Expect.equal (Just (BetweenI 8000 96000))
+        , test "withChannelCount with AtLeastI" <|
+            \() ->
+                (C.defaultAudio |> C.withChannelCount (AtLeastI 1)).channelCount
+                    |> Expect.equal (Just (AtLeastI 1))
+        , test "withChannelCount with AtMostI" <|
+            \() ->
+                (C.defaultAudio |> C.withChannelCount (AtMostI 8)).channelCount
+                    |> Expect.equal (Just (AtMostI 8))
+        ]
+
+
+
+-- FACING MODE TO STRING
+
+
+facingModeToStringTests : Test
+facingModeToStringTests =
+    describe "facingModeToString"
+        [ test "User is user" <|
+            \() ->
+                C.facingModeToString User
+                    |> Expect.equal "user"
+        , test "Environment is environment" <|
+            \() ->
+                C.facingModeToString Environment
+                    |> Expect.equal "environment"
+        ]
+
+
+
+-- DIMENSION CONSTRAINT TO STRING
+
+
+dimensionConstraintToStringTests : Test
+dimensionConstraintToStringTests =
+    describe "dimensionConstraintToString"
+        [ test "Exactly" <|
+            \() ->
+                C.dimensionConstraintToString (Exactly 1920)
+                    |> Expect.equal "exactly 1920"
+        , test "Ideally" <|
+            \() ->
+                C.dimensionConstraintToString (Ideally 1280)
+                    |> Expect.equal "ideally 1280"
+        , test "Between" <|
+            \() ->
+                C.dimensionConstraintToString (Between 640 1920)
+                    |> Expect.equal "between 640 and 1920"
+        , test "AtLeast" <|
+            \() ->
+                C.dimensionConstraintToString (AtLeast 480)
+                    |> Expect.equal "at least 480"
+        , test "AtMost" <|
+            \() ->
+                C.dimensionConstraintToString (AtMost 1080)
+                    |> Expect.equal "at most 1080"
+        ]
+
+
+
+-- FLOAT CONSTRAINT TO STRING
+
+
+floatConstraintToStringTests : Test
+floatConstraintToStringTests =
+    describe "floatConstraintToString"
+        [ test "ExactlyF" <|
+            \() ->
+                C.floatConstraintToString (ExactlyF 30.0)
+                    |> Expect.equal "exactly 30"
+        , test "IdeallyF" <|
+            \() ->
+                C.floatConstraintToString (IdeallyF 29.97)
+                    |> Expect.equal "ideally 29.97"
+        , test "BetweenF" <|
+            \() ->
+                C.floatConstraintToString (BetweenF 15.0 60.0)
+                    |> Expect.equal "between 15 and 60"
+        , test "AtLeastF" <|
+            \() ->
+                C.floatConstraintToString (AtLeastF 24.0)
+                    |> Expect.equal "at least 24"
+        , test "AtMostF" <|
+            \() ->
+                C.floatConstraintToString (AtMostF 60.0)
+                    |> Expect.equal "at most 60"
+        ]
+
+
+
+-- INT CONSTRAINT TO STRING
+
+
+intConstraintToStringTests : Test
+intConstraintToStringTests =
+    describe "intConstraintToString"
+        [ test "ExactlyI" <|
+            \() ->
+                C.intConstraintToString (ExactlyI 44100)
+                    |> Expect.equal "exactly 44100"
+        , test "IdeallyI" <|
+            \() ->
+                C.intConstraintToString (IdeallyI 48000)
+                    |> Expect.equal "ideally 48000"
+        , test "BetweenI" <|
+            \() ->
+                C.intConstraintToString (BetweenI 8000 96000)
+                    |> Expect.equal "between 8000 and 96000"
+        , test "AtLeastI" <|
+            \() ->
+                C.intConstraintToString (AtLeastI 16000)
+                    |> Expect.equal "at least 16000"
+        , test "AtMostI" <|
+            \() ->
+                C.intConstraintToString (AtMostI 48000)
+                    |> Expect.equal "at most 48000"
+        ]
+
+
+
+-- CHAINING
+
+
+chainingTests : Test
+chainingTests =
+    describe "builder chaining"
+        [ test "multiple video constraints chain correctly" <|
+            \() ->
+                let
+                    vc =
+                        C.defaultVideo
+                            |> C.withWidth (Ideally 1280)
+                            |> C.withHeight (Ideally 720)
+                            |> C.withFacingMode User
+                in
+                ( vc.width, vc.height, vc.facingMode )
+                    |> Expect.equal
+                        ( Just (Ideally 1280)
+                        , Just (Ideally 720)
+                        , Just User
+                        )
+        , test "multiple audio constraints chain correctly" <|
+            \() ->
+                let
+                    ac =
+                        C.defaultAudio
+                            |> C.withEchoCancellation True
+                            |> C.withNoiseSuppression True
+                            |> C.withAutoGainControl False
+                in
+                ( ac.echoCancellation, ac.noiseSuppression, ac.autoGainControl )
+                    |> Expect.equal
+                        ( Just True
+                        , Just True
+                        , Just False
+                        )
+        , test "later builder overwrites earlier" <|
+            \() ->
+                let
+                    vc =
+                        C.defaultVideo
+                            |> C.withWidth (Ideally 640)
+                            |> C.withWidth (Exactly 1920)
+                in
+                vc.width
+                    |> Expect.equal (Just (Exactly 1920))
+        ]

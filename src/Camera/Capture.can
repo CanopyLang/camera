@@ -1,0 +1,187 @@
+module Camera.Capture exposing
+    ( DisplayConstraints
+    , DisplayVideoConstraints
+    , DisplaySurface(..)
+    , defaultDisplay
+    , defaultDisplayVideo
+    , displaySurfaceToString
+    , withDisplaySurface
+    , withDisplayWidth
+    , withDisplayHeight
+    , withDisplayFrameRate
+    , withDisplayAudio
+    )
+
+
+{-| Screen capture via getDisplayMedia with display surface constraints.
+
+The browser always shows a picker dialog for screen capture. The user
+chooses what to share. There is no way to programmatically select a
+specific window or screen.
+
+# Types
+@docs DisplayConstraints, DisplayVideoConstraints, DisplaySurface
+
+# Defaults
+@docs defaultDisplay, defaultDisplayVideo
+
+# Builders
+@docs withDisplaySurface, withDisplayWidth, withDisplayHeight
+@docs withDisplayFrameRate, withDisplayAudio
+
+# Conversion
+@docs displaySurfaceToString
+
+-}
+
+
+import Basics exposing (..)
+import Camera.Constraints exposing (DimensionConstraint, FloatConstraint)
+import Maybe exposing (Maybe(..))
+
+
+{-| Constraints for screen capture. -}
+type alias DisplayConstraints =
+    { video : DisplayVideoConstraints
+    , audio : Bool
+    }
+
+
+{-| Video constraints specific to screen capture. -}
+type alias DisplayVideoConstraints =
+    { displaySurface : Maybe DisplaySurface
+    , width : Maybe DimensionConstraint
+    , height : Maybe DimensionConstraint
+    , frameRate : Maybe FloatConstraint
+    }
+
+
+{-| The type of display surface to capture.
+
+  - `Monitor`: Capture an entire monitor/screen.
+  - `Window`: Capture a specific application window.
+  - `Browser`: Capture a browser tab.
+-}
+type DisplaySurface
+    = Monitor
+    | Window
+    | Browser
+
+
+{-| Default display constraints (video only, browser chooses surface type).
+
+    defaultDisplay ==
+        { video = defaultDisplayVideo
+        , audio = False
+        }
+-}
+defaultDisplay : DisplayConstraints
+defaultDisplay =
+    { video = defaultDisplayVideo
+    , audio = False
+    }
+
+
+{-| Default display video constraints. All fields are Nothing.
+
+    defaultDisplayVideo ==
+        { displaySurface = Nothing
+        , width = Nothing
+        , height = Nothing
+        , frameRate = Nothing
+        }
+-}
+defaultDisplayVideo : DisplayVideoConstraints
+defaultDisplayVideo =
+    { displaySurface = Nothing
+    , width = Nothing
+    , height = Nothing
+    , frameRate = Nothing
+    }
+
+
+{-| Convert a DisplaySurface to its string representation.
+
+    displaySurfaceToString Monitor == "monitor"
+    displaySurfaceToString Window == "window"
+    displaySurfaceToString Browser == "browser"
+-}
+displaySurfaceToString : DisplaySurface -> String
+displaySurfaceToString surface =
+    case surface of
+        Monitor ->
+            "monitor"
+
+        Window ->
+            "window"
+
+        Browser ->
+            "browser"
+
+
+{-| Set the preferred display surface type.
+
+    defaultDisplay
+        |> withDisplaySurface Monitor
+-}
+withDisplaySurface : DisplaySurface -> DisplayConstraints -> DisplayConstraints
+withDisplaySurface surface dc =
+    let
+        vid =
+            dc.video
+    in
+    { dc | video = { vid | displaySurface = Just surface } }
+
+
+{-| Set the desired capture width.
+
+    defaultDisplay
+        |> withDisplayWidth (Ideally 1920)
+-}
+withDisplayWidth : DimensionConstraint -> DisplayConstraints -> DisplayConstraints
+withDisplayWidth constraint dc =
+    let
+        vid =
+            dc.video
+    in
+    { dc | video = { vid | width = Just constraint } }
+
+
+{-| Set the desired capture height.
+
+    defaultDisplay
+        |> withDisplayHeight (Ideally 1080)
+-}
+withDisplayHeight : DimensionConstraint -> DisplayConstraints -> DisplayConstraints
+withDisplayHeight constraint dc =
+    let
+        vid =
+            dc.video
+    in
+    { dc | video = { vid | height = Just constraint } }
+
+
+{-| Set the desired capture frame rate.
+
+    defaultDisplay
+        |> withDisplayFrameRate (IdeallyF 30.0)
+-}
+withDisplayFrameRate : FloatConstraint -> DisplayConstraints -> DisplayConstraints
+withDisplayFrameRate constraint dc =
+    let
+        vid =
+            dc.video
+    in
+    { dc | video = { vid | frameRate = Just constraint } }
+
+
+{-| Set whether to capture system audio.
+
+Not supported on all platforms.
+
+    defaultDisplay
+        |> withDisplayAudio True
+-}
+withDisplayAudio : Bool -> DisplayConstraints -> DisplayConstraints
+withDisplayAudio enabled dc =
+    { dc | audio = enabled }
