@@ -10,6 +10,10 @@ module Camera exposing
     , requestAudio
     , requestVideoAndAudio
     , isAvailable
+    , checkCameraPermission
+    , checkMicrophonePermission
+    , requestCameraPermission
+    , requestMicrophonePermission
     , errorToString
     )
 
@@ -37,6 +41,7 @@ access. The browser displays a permission dialog on first use.
 
 import Basics exposing (..)
 import Camera.Constraints exposing (VideoConstraints, AudioConstraints)
+import Capability exposing (Available(..), Permission(..), UserActivated(..))
 import Task exposing (Task)
 
 foreign import javascript "external/camera.js" as CameraFFI
@@ -118,49 +123,114 @@ type AudioOption
 
 {-| Request access to camera and/or microphone with the specified constraints.
 
-This is the primary entry point. The browser displays a permission dialog
+Requires user activation. The browser displays a permission dialog
 on first use. Returns a Stream handle on success.
 
     type Msg
         = CameraResult (Result Camera.Error Camera.Stream)
 
-    requestCamera : Cmd Msg
-    requestCamera =
-        Camera.request
+    requestCamera : UserActivated -> Cmd Msg
+    requestCamera activation =
+        Camera.request activation
             { video = Camera.DefaultVideo
             , audio = Camera.NoAudio
             }
             |> Task.attempt CameraResult
 -}
-request : Request -> Task Error Stream
-request req =
+request : UserActivated -> Request -> Task Error Stream
+request _ req =
     CameraFFI.getUserMedia
         (videoOptionToTag req.video)
         (audioOptionToTag req.audio)
 
 
-{-| Convenience: request only video with default settings. -}
-requestVideo : Task Error Stream
-requestVideo =
-    request { video = DefaultVideo, audio = NoAudio }
+{-| Convenience: request only video with default settings.
+
+Requires user activation.
+-}
+requestVideo : UserActivated -> Task Error Stream
+requestVideo activation =
+    request activation { video = DefaultVideo, audio = NoAudio }
 
 
-{-| Convenience: request only audio with default settings. -}
-requestAudio : Task Error Stream
-requestAudio =
-    request { video = NoVideo, audio = DefaultAudio }
+{-| Convenience: request only audio with default settings.
+
+Requires user activation.
+-}
+requestAudio : UserActivated -> Task Error Stream
+requestAudio activation =
+    request activation { video = NoVideo, audio = DefaultAudio }
 
 
-{-| Convenience: request both video and audio with default settings. -}
-requestVideoAndAudio : Task Error Stream
-requestVideoAndAudio =
-    request { video = DefaultVideo, audio = DefaultAudio }
+{-| Convenience: request both video and audio with default settings.
+
+Requires user activation.
+-}
+requestVideoAndAudio : UserActivated -> Task Error Stream
+requestVideoAndAudio activation =
+    request activation { video = DefaultVideo, audio = DefaultAudio }
 
 
-{-| Check whether the Media Devices API is available in this browser. -}
-isAvailable : Task Never Bool
+{-| Check whether the Media Devices API is available in this browser.
+
+Returns an Available value indicating the level of support.
+
+    Camera.isAvailable
+        |> Task.perform GotAvailability
+-}
+isAvailable : Task Never Available
 isAvailable =
-    CameraFFI.isAvailable
+    CameraFFI.isAvailable ()
+
+
+{-| Check the current camera permission state without prompting.
+
+Uses the browser Permissions API. Returns Unknown if unavailable.
+
+    Camera.checkCameraPermission
+        |> Task.attempt GotPermission
+-}
+checkCameraPermission : Task Never Permission
+checkCameraPermission =
+    CameraFFI.checkPermission "camera"
+
+
+{-| Check the current microphone permission state without prompting.
+
+Uses the browser Permissions API. Returns Unknown if unavailable.
+
+    Camera.checkMicrophonePermission
+        |> Task.attempt GotPermission
+-}
+checkMicrophonePermission : Task Never Permission
+checkMicrophonePermission =
+    CameraFFI.checkPermission "microphone"
+
+
+{-| Request camera permission.
+
+May trigger a browser permission prompt. Returns the resulting
+permission state.
+
+    Camera.requestCameraPermission activation
+        |> Task.attempt GotPermission
+-}
+requestCameraPermission : UserActivated -> Task Never Permission
+requestCameraPermission _ =
+    CameraFFI.requestPermission "camera"
+
+
+{-| Request microphone permission.
+
+May trigger a browser permission prompt. Returns the resulting
+permission state.
+
+    Camera.requestMicrophonePermission activation
+        |> Task.attempt GotPermission
+-}
+requestMicrophonePermission : UserActivated -> Task Never Permission
+requestMicrophonePermission _ =
+    CameraFFI.requestPermission "microphone"
 
 
 {-| Convert an error to a human-readable string.

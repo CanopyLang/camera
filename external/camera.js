@@ -160,14 +160,23 @@ var getUserMedia = F2(function(videoTag, audioTag)
 
 /**
  * Check if the Media Devices API is available.
- * @canopy-type Task Never Bool
+ *
+ * @canopy-type () -> Task Never Capability.Available
  * @name isAvailable
  */
-var isAvailable = _Scheduler_binding(function(callback)
-{
-	var available = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-	callback(_Scheduler_succeed(available));
-});
+var isAvailable = function(_unit) {
+	return _Scheduler_binding(function(callback) {
+		try {
+			if (typeof navigator !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+				callback(_Scheduler_succeed({ $: 'Supported' }));
+			} else {
+				callback(_Scheduler_succeed({ $: 'Unsupported' }));
+			}
+		} catch (e) {
+			callback(_Scheduler_succeed({ $: 'Unsupported' }));
+		}
+	});
+};
 
 
 // ============================================================================
@@ -370,4 +379,75 @@ function getDisplayMedia(surfaceTag)
 				callback(_Scheduler_fail(_Camera_mapError(e)));
 			});
 	});
+}
+
+
+// ============================================================================
+// CAPABILITY INTEGRATION
+// ============================================================================
+
+
+/**
+ * Check a media permission without prompting.
+ *
+ * @canopy-type String -> Task Never Capability.Permission
+ * @name checkPermission
+ */
+var checkPermission = function(permissionName) {
+	return _Scheduler_binding(function(callback) {
+		try {
+			if (!navigator || !navigator.permissions || !navigator.permissions.query) {
+				callback(_Scheduler_succeed({ $: 'Unknown' }));
+				return;
+			}
+			navigator.permissions.query({ name: permissionName }).then(
+				function(status) {
+					callback(_Scheduler_succeed(_camera_permissionToCapability(status.state)));
+				},
+				function(err) {
+					callback(_Scheduler_succeed({ $: 'Unknown' }));
+				}
+			);
+		} catch (e) {
+			callback(_Scheduler_succeed({ $: 'Unknown' }));
+		}
+	});
+};
+
+
+/**
+ * Request a media permission.
+ *
+ * @canopy-type String -> Task Never Capability.Permission
+ * @name requestPermission
+ */
+var requestPermission = function(permissionName) {
+	return _Scheduler_binding(function(callback) {
+		try {
+			if (!navigator || !navigator.permissions || !navigator.permissions.query) {
+				callback(_Scheduler_succeed({ $: 'Prompt' }));
+				return;
+			}
+			navigator.permissions.query({ name: permissionName }).then(
+				function(status) {
+					callback(_Scheduler_succeed(_camera_permissionToCapability(status.state)));
+				},
+				function(err) {
+					callback(_Scheduler_succeed({ $: 'Unknown' }));
+				}
+			);
+		} catch (e) {
+			callback(_Scheduler_succeed({ $: 'Unknown' }));
+		}
+	});
+};
+
+
+function _camera_permissionToCapability(state) {
+	switch (state) {
+		case 'granted': return { $: 'Granted' };
+		case 'denied': return { $: 'Denied' };
+		case 'prompt': return { $: 'Prompt' };
+		default: return { $: 'Unknown' };
+	}
 }
