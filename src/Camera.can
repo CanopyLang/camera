@@ -139,9 +139,7 @@ on first use. Returns a Stream handle on success.
 -}
 request : UserActivated -> Request -> Task Error Stream
 request _ req =
-    CameraFFI.getUserMedia
-        (videoOptionToTag req.video)
-        (audioOptionToTag req.audio)
+    CameraFFI.getUserMedia req.video req.audio
 
 
 {-| Convenience: request only video with default settings.
@@ -273,33 +271,3 @@ errorToString error =
             "Media Devices API not available"
 
 
-{-| Convert a VideoOption to a tag string for the FFI layer.
-Returns "none", "default", or a serialized constraints string.
--}
-videoOptionToTag : VideoOption -> String
-videoOptionToTag option =
-    case option of
-        NoVideo ->
-            "none"
-
-        DefaultVideo ->
-            "default"
-
-        VideoWith _ ->
-            "constraints"
-
-
-{-| Convert an AudioOption to a tag string for the FFI layer.
-Returns "none", "default", or a serialized constraints string.
--}
-audioOptionToTag : AudioOption -> String
-audioOptionToTag option =
-    case option of
-        NoAudio ->
-            "none"
-
-        DefaultAudio ->
-            "default"
-
-        AudioWith _ ->
-            "constraints"
