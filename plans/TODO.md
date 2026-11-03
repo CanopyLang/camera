@@ -1,8 +1,8 @@
 # canopy/camera — TODO
 
-## Status: Production Ready (v1.0.0)
+## Status: Production Ready (v3.0.0)
 
-Media Capture and Streams API. Camera, microphone, screen capture. Constraints, stream management, device enumeration.
+Media Capture and Streams API. Camera, microphone, screen capture. Constraints and device enumeration. Stream handles and track management live in canopy/media-stream.
 
 ---
 
@@ -20,4 +20,4 @@ Media Capture and Streams API. Camera, microphone, screen capture. Constraints, 
 
 ## Test Improvements
 
-- [ ] Excellent coverage (5 test files, 1:1) — maintain for new additions
+- [ ] Good coverage (4 pure test files plus CameraBrowser) — maintain for new additions

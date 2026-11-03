@@ -1,13 +1,12 @@
 {
     "type": "package",
     "name": "canopy/camera",
-    "summary": "Media Capture and Streams API bindings for camera, microphone, and screen capture",
+    "summary": "Camera, microphone and screen capture with constraints, returning MediaStream.Stream handles",
     "license": "BSD-3-Clause",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "exposed-modules": [
         "Camera",
         "Camera.Constraints",
-        "Camera.Stream",
         "Camera.Device",
         "Camera.Capture"
     ],
@@ -16,7 +15,8 @@
         "canopy/core": "1.0.0 <= v < 2.0.0",
         "canopy/json": "1.1.0 <= v < 2.0.0",
         "canopy/bytes": "1.0.0 <= v < 2.0.0",
-        "canopy/capability": "2.0.0 <= v < 3.0.0"
+        "canopy/capability": "2.0.0 <= v < 3.0.0",
+        "canopy/media-stream": "1.0.0 <= v < 2.0.0"
     },
     "test-dependencies": {
         "canopy/test": "1.0.0 <= v < 3.0.0"

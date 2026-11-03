@@ -10,6 +10,7 @@ module Camera.Capture exposing
     , withDisplayHeight
     , withDisplayFrameRate
     , withDisplayAudio
+    , requestDisplay
     )
 
 
@@ -18,6 +19,9 @@ module Camera.Capture exposing
 The browser always shows a picker dialog for screen capture. The user
 chooses what to share. There is no way to programmatically select a
 specific window or screen.
+
+# Capture
+@docs requestDisplay
 
 # Types
 @docs DisplayConstraints, DisplayVideoConstraints, DisplaySurface
@@ -37,7 +41,25 @@ specific window or screen.
 
 import Basics exposing (..)
 import Camera.Constraints exposing (DimensionConstraint, FloatConstraint)
+import Capability exposing (UserActivated)
 import Maybe exposing (Maybe(..))
+import MediaStream
+import Task exposing (Task)
+
+foreign import javascript "external/camera.js" as CameraFFI
+
+
+{-| Capture a screen, window or tab with the given hints
+(`navigator.mediaDevices.getDisplayMedia`). The browser always shows a
+picker, and the user can choose a different surface than the hint.
+
+    Camera.Capture.requestDisplay activation
+        (defaultDisplay |> withDisplaySurface Monitor |> withDisplayFrameRate (IdeallyF 30.0))
+        |> Task.attempt GotScreen
+-}
+requestDisplay : UserActivated -> DisplayConstraints -> Task MediaStream.Error MediaStream.Stream
+requestDisplay _ constraints =
+    CameraFFI.getDisplayMedia constraints
 
 
 {-| Constraints for screen capture. -}

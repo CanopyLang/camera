@@ -1,0 +1,88 @@
+module Test.CameraBrowser exposing (main, tests)
+
+{-| Browser tests for Camera against Chromium's fake capture devices
+(--use-fake-device-for-media-stream, --use-fake-ui-for-media-stream).
+They check that Camera streams are ordinary `MediaStream.Stream` handles.
+-}
+
+import Basics exposing (..)
+import Camera exposing (AudioOption(..), VideoOption(..))
+import Camera.Constraints as Constraints exposing (DimensionConstraint(..))
+import Capability exposing (Permission(..), UserActivated(..))
+import Expect
+import List
+import MediaStream exposing (Error(..), Stream)
+import Task exposing (Task)
+import Test exposing (Test, BrowserTest, inBrowser, describe, asyncTest)
+import Test exposing (TestError(..))
+
+
+main : BrowserTest
+main =
+    inBrowser [ tests ]
+
+
+tests : Test
+tests =
+    describe "Camera (browser)"
+        [ asyncTest "requestVideo gives a MediaStream with one video track" <|
+            withStream (Camera.requestVideo UserActivated) <| \stream ->
+                lift (MediaStream.tracks stream)
+                    |> Task.map (\ts -> Expect.equal [ MediaStream.Video ] (List.map .kind ts))
+
+        , asyncTest "request with video constraints is honoured" <|
+            withStream
+                (Camera.request UserActivated
+                    { video = VideoWith (Constraints.defaultVideo |> Constraints.withWidth (Ideally 320))
+                    , audio = DefaultAudio
+                    }
+                )
+            <| \stream ->
+                Task.map2 (\a v -> Expect.equal ( 1, 1 ) ( List.length a, List.length v ))
+                    (lift (MediaStream.audioTracks stream))
+                    (lift (MediaStream.videoTracks stream))
+
+        , asyncTest "MediaStream.stop releases a Camera stream" <|
+            (open (Camera.requestAudio UserActivated)
+                |> Task.andThen (\stream ->
+                    lift (MediaStream.stop stream)
+                        |> Task.andThen (\_ -> lift (MediaStream.isActive stream))
+                        |> Task.map (Expect.false "stream should be inactive after stop")
+                )
+            )
+
+        , asyncTest "requesting no media fails with MediaStream.TypeError" <|
+            (Camera.request UserActivated { video = NoVideo, audio = NoAudio }
+                |> Task.map (\_ -> Expect.fail "expected TypeError")
+                |> Task.onError (\e -> Task.succeed (Expect.equal TypeError e))
+            )
+
+        , asyncTest "requestMicrophonePermission is Granted with the fake UI" <|
+            (lift (Camera.requestMicrophonePermission UserActivated)
+                |> Task.map (Expect.equal Granted)
+            )
+        ]
+
+
+-- HELPERS
+
+
+open : Task MediaStream.Error Stream -> Task TestError Stream
+open =
+    Task.mapError (\e -> TestException (MediaStream.errorToString e))
+
+
+withStream : Task MediaStream.Error Stream -> (Stream -> Task TestError Expect.Expectation) -> Task TestError Expect.Expectation
+withStream request fn =
+    open request
+        |> Task.andThen (\stream ->
+            fn stream
+                |> Task.andThen (\expectation ->
+                    lift (MediaStream.stop stream) |> Task.map (\_ -> expectation)
+                )
+        )
+
+
+lift : Task Never a -> Task TestError a
+lift =
+    Task.mapError never
